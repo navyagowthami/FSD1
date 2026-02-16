@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 
 function AddTaskForm({ onSubmit, onCancel }) {
   // Get current date/time in local format for datetime-local input
@@ -11,6 +11,8 @@ function AddTaskForm({ onSubmit, onCancel }) {
     const minutes = String(now.getMinutes()).padStart(2, '0');
     return `${year}-${month}-${day}T${hours}:${minutes}`;
   };
+
+  const editorRef = useRef(null);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -27,13 +29,39 @@ function AddTaskForm({ onSubmit, onCancel }) {
     }));
   };
 
+  const handleDescriptionInput = (event) => {
+    const html = event.currentTarget.innerHTML;
+    setFormData(prev => ({
+      ...prev,
+      description: html
+    }));
+  };
+
+  const applyFormat = (command) => {
+    if (editorRef.current) {
+      editorRef.current.focus();
+      document.execCommand(command, false, null);
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.title.trim() || !formData.dueDate) {
       alert('Please fill in title and due date');
       return;
     }
+
+    const selectedDate = new Date(formData.dueDate);
+    const now = new Date();
+    if (selectedDate < now) {
+      alert('Due date cannot be in the past');
+      return;
+    }
+
     onSubmit(formData);
+    if (editorRef.current) {
+      editorRef.current.innerHTML = '';
+    }
     setFormData({
       title: '',
       description: '',
@@ -58,14 +86,44 @@ function AddTaskForm({ onSubmit, onCancel }) {
         />
       </div>
       <div className="form-group">
-        <label htmlFor="description">Description</label>
-        <textarea
-          id="description"
-          name="description"
-          value={formData.description}
-          onChange={handleChange}
-          rows="3"
-          placeholder="Enter task description"
+        <label>Description</label>
+        <div className="rich-text-toolbar">
+          <button
+            type="button"
+            className="rich-btn"
+            onClick={() => applyFormat('bold')}
+          >
+            B
+          </button>
+          <button
+            type="button"
+            className="rich-btn"
+            onClick={() => applyFormat('italic')}
+          >
+            I
+          </button>
+          <button
+            type="button"
+            className="rich-btn"
+            onClick={() => applyFormat('underline')}
+          >
+            U
+          </button>
+          <button
+            type="button"
+            className="rich-btn"
+            onClick={() => applyFormat('insertUnorderedList')}
+          >
+            • List
+          </button>
+        </div>
+        <div
+          ref={editorRef}
+          className="rich-text-editor"
+          contentEditable
+          onInput={handleDescriptionInput}
+          placeholder="Describe your task with rich text..."
+          dangerouslySetInnerHTML={{ __html: formData.description }}
         />
       </div>
       <div className="form-row">

@@ -38,7 +38,10 @@ function TaskCard({ task, onToggleComplete, onEdit, onDelete }) {
         </span>
       </div>
       {task.description && (
-        <p className="task-description">{task.description}</p>
+        <div
+          className="task-description rich-text-content"
+          dangerouslySetInnerHTML={{ __html: task.description }}
+        />
       )}
       <div className="task-card-footer">
         <span className={`task-due-date ${isOverdue() ? 'overdue-text' : ''}`}>
